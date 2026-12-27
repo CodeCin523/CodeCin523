@@ -6,6 +6,8 @@
   .k { fill: #656d76; font-size: 11.5px; }
   .v { fill: #1f2328; font-size: 11.5px; font-weight: 600; }
   .track { fill: #eaeef2; }
+  .privbg { fill: #d8dee4; }
+  .privfg { fill: #9198a1; }
   @media (prefers-color-scheme: dark) {
     .bg { fill: #0d1117; }
     .frame { stroke: #30363d; }
@@ -13,6 +15,8 @@
     .k { fill: #8b949e; }
     .v { fill: #e6edf3; }
     .track { fill: #21262d; }
+    .privbg { fill: #2a313c; }
+    .privfg { fill: #6e7681; }
   }
 </style>
 <rect class="bg" width="420" height="179" rx="6"/>

@@ -95,6 +95,14 @@ lines = [
   "`varType` introduces itself, in its own README, as \"vartype (or shitty database)\".",
 ]
 
+# How the commit timeline decides what deserves its own colour. A project
+# is drawn separately when it holds at least `major_share` of the year's
+# commits, up to `max_series` of them. Everything smaller is pooled into
+# "other", so the chart never grows more bands than it can distinguish.
+[activity]
+major_share = 0.08
+max_series  = 6
+
 # ---------------------------------------------------------------------
 # Project lineage, drawn as previews/lineage.svg.
 #

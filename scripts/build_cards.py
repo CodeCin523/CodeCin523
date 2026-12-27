@@ -49,8 +49,24 @@ LANG_COLOR = {
     "GDScript": "#355570", "GLSL": "#5686a5", "CMake": "#DA3434",
     "HTML": "#e34c26", "CSS": "#663399", "Shell": "#89e051",
 }
-PRIVATE_COLOR = "#8b949e"
 FALLBACK = "#6e7681"
+
+# The timeline colours by project, not by language: four of these repos are
+# C and would otherwise stack as one indistinguishable grey block.
+#
+# A project's hue comes from its position in the repository list ordered by
+# creation date, stepped by the golden angle. That matters for three
+# reasons. It is stable, so a project keeps its colour forever instead of
+# swapping every time the commit ranking shifts. It needs no maintenance,
+# because a new repository is always the newest and simply takes the next
+# hue without disturbing the others. And the golden angle guarantees
+# successive hues land far apart, which a hash of the name would not.
+GOLDEN_ANGLE = 137.508
+
+
+def hue_for(index: int) -> str:
+    """Mid-tone colour for a creation-order index, legible on both canvases."""
+    return f"hsl({(index * GOLDEN_ANGLE) % 360:.1f}, 58%, 55%)"
 
 STYLE = """
   .bg { fill: #ffffff; }
@@ -59,6 +75,8 @@ STYLE = """
   .k { fill: #656d76; font-size: 11.5px; }
   .v { fill: #1f2328; font-size: 11.5px; font-weight: 600; }
   .track { fill: #eaeef2; }
+  .hbg { fill: #d8dee4; }
+  .hfg { fill: #8c959f; }
   @media (prefers-color-scheme: dark) {
     .bg { fill: #0d1117; }
     .frame { stroke: #30363d; }
@@ -66,6 +84,8 @@ STYLE = """
     .k { fill: #8b949e; }
     .v { fill: #e6edf3; }
     .track { fill: #21262d; }
+    .hbg { fill: #272e38; }
+    .hfg { fill: #6e7681; }
   }
 """
 
@@ -89,10 +109,21 @@ def shell(title: str, body: str, height: int, width: int = W) -> str:
     ])
 
 
+def series_colors(username: str) -> dict[str, str]:
+    """Permanent colour per repository, keyed to creation order."""
+    try:
+        oldest_first = sorted(visible(username), key=lambda r: r["created_at"])
+    except Exception as error:  # noqa: BLE001
+        gh.warn("colour assignment", error)
+        return {}
+    return {repo["name"]: hue_for(i) for i, repo in enumerate(oldest_first)}
+
+
 def visible(username: str) -> list[dict]:
     """Non-fork repositories the profile is willing to show."""
     profile = gh.tomllib.loads(gh.PROFILE.read_text(encoding="utf-8"))
     hidden = {n.lower() for n in profile.get("exclude", [])}
+    hidden.add(username.lower())   # the profile repo counting itself is noise
     return [r for r in gh.fetch_repos(username)
             if not r["fork"] and r["name"].lower() not in hidden]
 
@@ -181,25 +212,27 @@ def languages_body(username: str) -> tuple[str, int]:
     return "\n".join(body), bar_y + bar_h + 22 + ((len(top) + 1) // 2) * ROW
 
 
-def commit_count(full_name: str, username: str, since: str) -> int:
-    """Commits authored by `username` in one repo since `since`.
+def commit_dates(full_name: str, username: str, since: str) -> list:
+    """Dates of commits authored by `username` in one repo since `since`.
 
-    Asking for a single commit per page makes the Link header's last page
-    number the total count, so this is one request per repository instead
-    of paging through every commit.
+    A full page gives both the count and the timing for the price of the
+    one request the bare count used to cost. None of these repos has more
+    than a hundred commits in a year, but the Link header is followed
+    anyway so that stops being an assumption.
     """
-    url = (f"https://api.github.com/repos/{full_name}/commits"
-           f"?author={username}&since={since}&per_page=1")
-    request = gh.urllib.request.Request(url, headers={
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "profile-readme-builder", **gh._auth()})
-    with gh.urllib.request.urlopen(request, timeout=15) as response:
-        link = response.headers.get("Link", "")
-        page = gh.json.load(response)
-    if not page:
-        return 0
-    found = re.search(r'[?&]page=(\d+)>;\s*rel="last"', link)
-    return int(found.group(1)) if found else 1
+    dates, url = [], (f"https://api.github.com/repos/{full_name}/commits"
+                      f"?author={username}&since={since}&per_page=100")
+    while url:
+        request = gh.urllib.request.Request(url, headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "profile-readme-builder", **gh._auth()})
+        with gh.urllib.request.urlopen(request, timeout=20) as response:
+            link = response.headers.get("Link", "")
+            page = gh.json.load(response)
+        dates += [gh.parse_time(c["commit"]["author"]["date"]) for c in page]
+        nxt = re.search(r'<([^>]+)>;\s*rel="next"', link)
+        url = nxt.group(1) if nxt else None
+    return dates
 
 
 def private_total(username: str) -> int | None:
@@ -225,73 +258,163 @@ def private_total(username: str) -> int | None:
         return None
 
 
-def commit_rows(username: str) -> tuple[list[tuple[str, int, bool]], str, bool]:
-    """(label, commits, is_private) rows, a period note, and whether the
-    private aggregate was available.
+WEEKS = 52
 
-    Public counts come from REST, which the plain GITHUB_TOKEN can read.
-    Private work is one anonymous row: the volume is worth showing, the
-    repository names are not.
-    """
-    since = (gh.NOW - timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rows: list[tuple[str, int, bool]] = []
+
+def weekly_commits(username: str) -> tuple[dict, dict, int | None]:
+    """({repo: [52 weekly counts]}, {repo: language}, private total)."""
+    since = (gh.NOW - timedelta(days=WEEKS * 7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    series: dict[str, list[int]] = {}
+    language: dict[str, str] = {}
     try:
-        for repo in visible(username):
-            try:
-                count = commit_count(repo["full_name"], username, since)
-            except Exception as error:  # noqa: BLE001
-                gh.warn(f"commits for {repo['name']}", error)
-                continue
-            if count:
-                rows.append((repo["name"], count, False))
+        repos = visible(username)
     except Exception as error:  # noqa: BLE001
         gh.warn("repository list", error)
+        repos = []
 
-    rows.sort(key=lambda r: r[1], reverse=True)
-    rows = rows[:6]
+    for repo in repos:
+        # pushed_at older than the window means no commits inside it, so
+        # there is nothing to ask for.
+        if repo["pushed_at"] < since:
+            continue
+        try:
+            dates = commit_dates(repo["full_name"], username, since)
+        except Exception as error:  # noqa: BLE001
+            gh.warn(f"commits for {repo['name']}", error)
+            continue
+        if not dates:
+            continue
+        buckets = [0] * WEEKS
+        for when in dates:
+            index = (gh.NOW - when).days // 7
+            if 0 <= index < WEEKS:
+                buckets[WEEKS - 1 - index] += 1   # oldest first
+        series[repo["name"]] = buckets
+        language[repo["name"]] = repo["language"] or ""
+    return series, language, private_total(username)
 
-    private = private_total(username)
-    if private:
-        rows.append(("private work", private, True))
-        rows.sort(key=lambda r: r[1], reverse=True)
-    return rows, "last 12 months", private is not None
+
+# Private work is drawn as a hatched band rather than a solid one. Its
+# total is real but its timing is invented by spread(), so the texture is
+# what keeps the chart honest: a solid band would look measured.
+HATCH = """
+<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"
+         patternTransform="rotate(45)">
+  <rect width="5" height="5" class="hbg"/>
+  <rect width="2" height="5" class="hfg"/>
+</pattern>
+"""
+
+
+def spread(total: int, columns: int) -> list[int]:
+    """Distribute `total` across `columns` as evenly as whole units allow.
+
+    Cumulative rounding, so the fractional part carries forward instead of
+    being dropped per column, and the running sum lands exactly on `total`
+    at the last column. Spreading 5 over 3 gives 2, 1, 2.
+    """
+    out, previous = [], 0
+    for index in range(1, columns + 1):
+        running = round(total * index / columns)
+        out.append(running - previous)
+        previous = running
+    return out
 
 
 def activity_body(username: str) -> tuple[str, int, str]:
-    rows, note, private_ok = commit_rows(username)
-    peak = max((r[1] for r in rows), default=0)
-    if not peak:
+    series, language, private = weekly_commits(username)
+    if not series:
         return (f'<text class="k" x="{PAD}" y="{PAD + 40}">'
-                f'no commit data available</text>', PAD * 2 + 40, note)
+                f'no commit data available</text>', PAD * 2 + 40, "last 12 months")
 
-    try:
-        language_of = {r["name"]: r["language"] for r in visible(username)}
-    except Exception:  # noqa: BLE001
-        language_of = {}
+    totals = {name: sum(weeks) for name, weeks in series.items()}
+    ranked = sorted(totals, key=lambda n: totals[n], reverse=True)
 
-    bar_x = PAD + 150
-    bar_w = WIDE - bar_x - PAD - 54
+    # A project earns its own band by holding a real share of the year,
+    # not by placing in an arbitrary top N. The tail is still real work
+    # and stays on the chart, just pooled.
+    settings = gh.tomllib.loads(gh.PROFILE.read_text(encoding="utf-8")).get("activity", {})
+    share = settings.get("major_share", 0.08)
+    cap = settings.get("max_series", 6)
+    grand = sum(totals.values()) or 1
+    named = [n for n in ranked if totals[n] / grand >= share][:cap]
+    tail = [n for n in ranked if n not in named]
+    if tail:
+        series["other"] = [sum(series[n][w] for n in tail) for w in range(WEEKS)]
+        totals["other"] = sum(totals[n] for n in tail)
+    order = named + (["other"] if tail else [])
+    colour = series_colors(username)
+    colour["other"] = FALLBACK
 
-    body, y = [], PAD + 44
-    for name, count, is_private in rows:
-        colour = (PRIVATE_COLOR if is_private
-                  else LANG_COLOR.get(language_of.get(name) or "", FALLBACK))
-        width = max(2.0, bar_w * count / peak)
-        fade = ' opacity="0.5"' if is_private else ""
-        body.append(f'<text class="{"k" if is_private else "v"}" x="{PAD}" y="{y}">'
-                    f'{esc(gh.clip(name, 20))}</text>')
-        body.append(f'<rect x="{bar_x}" y="{y - 9}" width="{width:.1f}" '
-                    f'height="10" rx="2" fill="{colour}"{fade}/>')
-        body.append(f'<text class="k" x="{WIDE - PAD}" y="{y}" text-anchor="end">'
-                    f'{count}</text>')
-        y += ROW + 3
+    # The private total is known, its distribution is not, so it is spread
+    # flat and sits at the bottom of every column as a hatched floor.
+    if private:
+        series["private work"] = spread(private, WEEKS)
+        totals["private work"] = private
+        colour["private work"] = "url(#hatch)"
+        order = ["private work"] + order
 
-    height = PAD * 2 + 32 + len(rows) * (ROW + 3)
-    if not private_ok:
-        body.append(f'<text class="k" x="{PAD}" y="{y + 4}" opacity="0.75">'
+    chart_h, top = 96, PAD + 34
+    slot = (WIDE - PAD * 2) / WEEKS
+    bar_w = slot - 2.4
+    tallest = max(sum(series[n][w] for n in order) for w in range(WEEKS)) or 1
+
+    body = [f"<defs>{HATCH}</defs>"]
+    for week in range(WEEKS):
+        y = top + chart_h
+        x = PAD + week * slot
+        for name in order:
+            count = series[name][week]
+            if not count:
+                continue
+            height = count / tallest * chart_h
+            y -= height
+            body.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" '
+                        f'height="{height:.1f}" fill="{colour[name]}"/>')
+
+    baseline = top + chart_h
+    body.append(f'<rect class="track" x="{PAD}" y="{baseline}" '
+                f'width="{WIDE - PAD * 2}" height="1"/>')
+
+    # Month ticks, derived from the same clock the buckets used.
+    for week in range(WEEKS):
+        when = gh.NOW - timedelta(days=(WEEKS - 1 - week) * 7)
+        previous = gh.NOW - timedelta(days=(WEEKS - week) * 7)
+        if when.month != previous.month and week:
+            body.append(f'<text class="k" x="{PAD + week * slot:.1f}" '
+                        f'y="{baseline + 15}" font-size="9.5">'
+                        f'{when:%b}</text>')
+
+    legend_y = baseline + 36
+    # `order` already carries the private band, so it must not be appended
+    # a second time; it only needs flagging so it draws its hatch swatch.
+    entries = [(n, totals[n], n == "private work") for n in order]
+    entries.sort(key=lambda e: e[1], reverse=True)
+
+    column = (WIDE - PAD * 2) / 4
+    for index, (name, count, is_private) in enumerate(entries):
+        x = PAD + (index % 4) * column
+        y = legend_y + (index // 4) * ROW
+        fill = "url(#hatch)" if is_private else colour.get(name, FALLBACK)
+        body.append(f'<rect x="{x:.1f}" y="{y - 8:.1f}" width="9" '
+                    f'height="9" rx="2" fill="{fill}"/>')
+        body.append(f'<text class="k" x="{x + 15:.1f}" y="{y:.1f}">'
+                    f'{esc(gh.clip(name, 15))}</text>')
+        body.append(f'<text class="v" x="{x + column - 14:.1f}" y="{y:.1f}" '
+                    f'text-anchor="end">{count}</text>')
+
+    rows = (len(entries) + 3) // 4
+    height = legend_y + rows * ROW + 6
+    if private is None:
+        body.append(f'<text class="k" x="{PAD}" y="{height + 4}" opacity="0.75">'
                     f'public repositories only, private work not counted</text>')
         height += ROW
-    return "\n".join(body), height, note
+    else:
+        body.append(f'<text class="k" x="{PAD}" y="{height + 4}" opacity="0.75">'
+                    f'private work is spread evenly: the total is published, '
+                    f'the timing is not</text>')
+        height += ROW
+    return "\n".join(body), height + PAD - 6, "last 12 months"
 
 
 def main() -> int:

@@ -42,4 +42,4 @@ worked is the reason I now maintain a plugin ABI in Zig.
 <sub>Nothing on this page is typed by hand except the words. The cards are
 rebuilt every hour by <a href="scripts/build_cards.py">a script</a> and
 <a href=".github/workflows/build-readme.yml">a workflow</a>.
-Last run 2026-12-27 04:45 UTC</sub>
+Last run 2026-12-27 05:18 UTC</sub>
