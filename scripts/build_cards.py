@@ -10,15 +10,25 @@ API helpers in build_readme rather than reimplementing them.
 
     GITHUB_TOKEN=... python scripts/build_cards.py
 
-The activity card needs a token with `repo` scope to count private work.
-A plain GITHUB_TOKEN sees public commits only, and with no token at all it
-falls back to public push events, which GitHub keeps for about 90 days.
+Public commit counts come from REST and work with the GITHUB_TOKEN that
+Actions provides automatically. The single aggregate row for private work
+needs two extra things, and the card says so on its face when they are
+missing:
+
+  1. Settings > Public profile > "Include private contributions on my
+     profile", which publishes the count anonymously.
+  2. Any classic PAT, stored as the READ_USER_TOKEN secret. It needs NO
+     scopes at all. The repository-scoped token Actions injects cannot
+     read user contribution data, which is the only reason a PAT is
+     involved; it is not being used to read private repositories.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
+from datetime import timedelta
 from html import escape
 from pathlib import Path
 
@@ -171,57 +181,84 @@ def languages_body(username: str) -> tuple[str, int]:
     return "\n".join(body), bar_y + bar_h + 22 + ((len(top) + 1) // 2) * ROW
 
 
-def commit_rows(username: str) -> tuple[list[tuple[str, int, bool]], str]:
-    """(label, commits, is_private) plus a note naming the data source.
+def commit_count(full_name: str, username: str, since: str) -> int:
+    """Commits authored by `username` in one repo since `since`.
 
-    Private repositories are summed into one anonymous row. The counts are
-    worth showing; the names are not mine to publish.
+    Asking for a single commit per page makes the Link header's last page
+    number the total count, so this is one request per repository instead
+    of paging through every commit.
+    """
+    url = (f"https://api.github.com/repos/{full_name}/commits"
+           f"?author={username}&since={since}&per_page=1")
+    request = gh.urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "profile-readme-builder", **gh._auth()})
+    with gh.urllib.request.urlopen(request, timeout=15) as response:
+        link = response.headers.get("Link", "")
+        page = gh.json.load(response)
+    if not page:
+        return 0
+    found = re.search(r'[?&]page=(\d+)>;\s*rel="last"', link)
+    return int(found.group(1)) if found else 1
+
+
+def private_total(username: str) -> int | None:
+    """Aggregate private commit count, or None if it is not readable.
+
+    Needs two things: the account setting that publishes private
+    contribution counts anonymously, and any authenticated token. The
+    Actions GITHUB_TOKEN is not enough, because a repository-scoped
+    installation token cannot read user contribution data.
     """
     query = """
     query($login: String!) {
       user(login: $login) {
-        contributionsCollection {
-          restrictedContributionsCount
-          commitContributionsByRepository(maxRepositories: 50) {
-            repository { name isPrivate }
-            contributions { totalCount }
-          }
-        }
+        contributionsCollection { restrictedContributionsCount }
       }
     }
     """
     try:
-        c = gh.graphql(query, login=username)["user"]["contributionsCollection"]
-        public: list[tuple[str, int, bool]] = []
-        private = c.get("restrictedContributionsCount", 0)
-        for entry in c["commitContributionsByRepository"]:
-            count = entry["contributions"]["totalCount"]
-            if entry["repository"]["isPrivate"]:
-                private += count
-            else:
-                public.append((entry["repository"]["name"], count, False))
-        rows = sorted(public, key=lambda r: r[1], reverse=True)[:6]
-        if private:
-            rows.append(("private work", private, True))
-        return sorted(rows, key=lambda r: r[1], reverse=True), "last 12 months"
+        data = gh.graphql(query, login=username)
+        return data["user"]["contributionsCollection"]["restrictedContributionsCount"]
     except Exception as error:  # noqa: BLE001
-        gh.warn("commit contributions (needs a token with repo scope)", error)
+        gh.warn("private contribution count", error)
+        return None
 
-    try:  # public push events only, roughly 90 days of history
-        counts: Counter = Counter()
-        for event in gh.fetch_events(username):
-            if event["type"] == "PushEvent":
-                counts[event["repo"]["name"].split("/")[-1]] += len(
-                    event["payload"].get("commits", []))
-        return ([(n, c, False) for n, c in counts.most_common(6) if c],
-                "recent public pushes")
+
+def commit_rows(username: str) -> tuple[list[tuple[str, int, bool]], str, bool]:
+    """(label, commits, is_private) rows, a period note, and whether the
+    private aggregate was available.
+
+    Public counts come from REST, which the plain GITHUB_TOKEN can read.
+    Private work is one anonymous row: the volume is worth showing, the
+    repository names are not.
+    """
+    since = (gh.NOW - timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows: list[tuple[str, int, bool]] = []
+    try:
+        for repo in visible(username):
+            try:
+                count = commit_count(repo["full_name"], username, since)
+            except Exception as error:  # noqa: BLE001
+                gh.warn(f"commits for {repo['name']}", error)
+                continue
+            if count:
+                rows.append((repo["name"], count, False))
     except Exception as error:  # noqa: BLE001
-        gh.warn("push events", error)
-        return [], "unavailable"
+        gh.warn("repository list", error)
+
+    rows.sort(key=lambda r: r[1], reverse=True)
+    rows = rows[:6]
+
+    private = private_total(username)
+    if private:
+        rows.append(("private work", private, True))
+        rows.sort(key=lambda r: r[1], reverse=True)
+    return rows, "last 12 months", private is not None
 
 
 def activity_body(username: str) -> tuple[str, int, str]:
-    rows, note = commit_rows(username)
+    rows, note, private_ok = commit_rows(username)
     peak = max((r[1] for r in rows), default=0)
     if not peak:
         return (f'<text class="k" x="{PAD}" y="{PAD + 40}">'
@@ -248,7 +285,13 @@ def activity_body(username: str) -> tuple[str, int, str]:
         body.append(f'<text class="k" x="{WIDE - PAD}" y="{y}" text-anchor="end">'
                     f'{count}</text>')
         y += ROW + 3
-    return "\n".join(body), PAD * 2 + 32 + len(rows) * (ROW + 3), note
+
+    height = PAD * 2 + 32 + len(rows) * (ROW + 3)
+    if not private_ok:
+        body.append(f'<text class="k" x="{PAD}" y="{y + 4}" opacity="0.75">'
+                    f'public repositories only, private work not counted</text>')
+        height += ROW
+    return "\n".join(body), height, note
 
 
 def main() -> int:
