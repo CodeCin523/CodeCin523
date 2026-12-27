@@ -34,12 +34,11 @@ worked is the reason I now maintain a plugin ABI in Zig.
 
 ## Elsewhere
 
-[github.com/CodeCin523](https://github.com/CodeCin523)  
-[REDACTED](mailto:REDACTED)
+[github.com/CodeCin523](https://github.com/CodeCin523)
 
 ---
 
 <sub>Nothing on this page is typed by hand except the words. The cards are
 rebuilt every hour by <a href="scripts/build_cards.py">a script</a> and
 <a href=".github/workflows/build-readme.yml">a workflow</a>.
-Last run 2026-12-27 06:02 UTC</sub>
+Last run 2026-12-27 06:15 UTC</sub>

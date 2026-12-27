@@ -70,7 +70,11 @@ reading  = "Operating Systems: Three Easy Pieces, once a month"
 learning = ""
 
 [contact]
-email    = "REDACTED"
+# Deliberately empty. Every commit on this account uses the GitHub noreply
+# address, and the profile email field is unset, so the personal inbox has
+# never been public. Do not put it here. If a contact route is wanted, use
+# an alias rather than the real one. Empty values are skipped entirely.
+email    = ""
 website  = ""
 linkedin = ""
 mastodon = ""

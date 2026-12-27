@@ -280,7 +280,7 @@ def weekly_from_graphql(username: str) -> tuple[dict, int, list[str]]:
           commitContributionsByRepository(maxRepositories: 100) {
             repository { nameWithOwner isPrivate }
             contributions(first: 100) {
-              totalCount
+              pageInfo { hasNextPage }
               nodes { occurredAt commitCount }
             }
           }
@@ -302,7 +302,10 @@ def weekly_from_graphql(username: str) -> tuple[dict, int, list[str]]:
             continue
         if name.lower() in hidden:
             continue
-        if days["totalCount"] > len(days["nodes"]):
+        # hasNextPage, not a count comparison: totalCount on this connection
+        # counts commits while nodes are days, so comparing them fired for
+        # every repository where two commits ever landed on one day.
+        if days["pageInfo"]["hasNextPage"]:
             notes.append(f"{name} truncated at {len(days['nodes'])} days")
         # Someone else's repository keeps its owner prefix so it cannot be
         # mistaken for one of mine.
