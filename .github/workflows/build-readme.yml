@@ -27,6 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit step amends the previous rebuild, so the parent of
+          # HEAD has to be here. The default depth of 1 would leave nothing
+          # to amend onto and rewrite the branch down to a single commit.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -53,12 +58,40 @@ jobs:
           python scripts/build_readme.py
 
       - name: Commit if changed
+        env:
+          BOT: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
+          # Every figure on the page is day or week resolution and the stamp
+          # is left at its old value by the render, so a diff here means
+          # something genuinely moved. Most runs stop on this line.
           if git diff --quiet -- README.md cards/; then
             echo "Nothing changed."
             exit 0
           fi
+
+          # The run has earned a new stamp now that there is something to
+          # report. Rewrites the one line; does not re-read the API.
+          python scripts/build_readme.py --stamp
+
           git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: rebuild cards" -- README.md cards/
-          git push
+          git config user.email "$BOT"
+          git add -- README.md cards/
+
+          # Collapse onto the last rebuild instead of stacking another one.
+          # Three SVGs that git cannot delta well, pushed once an hour, is a
+          # history made almost entirely of images. Amending keeps exactly
+          # one rebuild commit sitting on top of the last hand-written one,
+          # and the replaced blobs stop being reachable.
+          if [ "$(git log -1 --format='%ae')" = "$BOT" ]; then
+            git commit --amend --reset-author --no-edit
+            # Spelled out rather than bare --force-with-lease, which infers
+            # the expected value from upstream tracking and silently falls
+            # back to a plain force if there is none. Refuses rather than
+            # clobbers if anything pushed since the checkout: a failed run
+            # is recoverable, an overwritten commit of yours is not. The
+            # next run commits fresh, since the tip will not be the bot's.
+            git push --force-with-lease=refs/heads/main:"$(git rev-parse refs/remotes/origin/main)"
+          else
+            git commit -m "chore: rebuild cards"
+            git push
+          fi

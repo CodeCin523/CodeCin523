@@ -29,7 +29,7 @@ import re
 import sys
 import zlib
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from html import escape
 from pathlib import Path
 
@@ -179,8 +179,11 @@ def overview_body(username: str) -> tuple[str, int]:
         rows.append(("stars received",
                      str(sum(r["stargazers_count"] for r in repos))))
         newest = max(repos, key=lambda r: r["pushed_at"])
+        # Days, not hours: an hour-resolution row rewrites this card every
+        # time the workflow wakes up, for no new information.
         rows.append(("last public push",
-                     f"{newest['name']}, {gh.ago(gh.parse_time(newest['pushed_at']))}"))
+                     f"{newest['name']}, "
+                     f"{gh.ago_days(gh.parse_time(newest['pushed_at']))}"))
     except Exception as error:  # noqa: BLE001
         gh.warn("overview repos", error)
 
@@ -268,6 +271,22 @@ def commit_dates(full_name: str, username: str, since: str) -> list:
 WEEKS = 52
 
 
+def week_start(moment: datetime) -> datetime:
+    """Monday 00:00 UTC of the week `moment` falls in."""
+    midnight = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight - timedelta(days=midnight.weekday())
+
+
+# The window is anchored to a Monday rather than to the current instant.
+# Measuring back from `now` meant the bucket edges slid by an hour every
+# hour, so commits crossed between weeks and all 52 bars were redrawn on
+# every run: 228 changed lines for a chart nobody could tell apart. Real
+# calendar weeks hold still until either a week turns over or a commit
+# lands, which are the only two things the chart is trying to show.
+THIS_WEEK = week_start(gh.NOW)
+WINDOW_START = THIS_WEEK - timedelta(days=(WEEKS - 1) * 7)
+
+
 def hidden_names(username: str) -> set[str]:
     profile = gh.tomllib.loads(gh.PROFILE.read_text(encoding="utf-8"))
     return {n.lower() for n in profile.get("exclude", [])} | {username.lower()}
@@ -275,7 +294,7 @@ def hidden_names(username: str) -> set[str]:
 
 def bucket(series: dict, label: str, when, count: int) -> None:
     """Add `count` commits to the week `when` falls in, oldest week first."""
-    index = (gh.NOW - when).days // 7
+    index = (THIS_WEEK - week_start(when)).days // 7
     if 0 <= index < WEEKS:
         series.setdefault(label, [0] * WEEKS)[WEEKS - 1 - index] += count
 
@@ -333,7 +352,7 @@ def weekly_from_graphql(username: str) -> tuple[dict, int, list[str]]:
 
 def weekly_from_rest(username: str) -> dict:
     """Fallback: public repositories I own. No external work, no private."""
-    since = (gh.NOW - timedelta(days=WEEKS * 7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = WINDOW_START.strftime("%Y-%m-%dT%H:%M:%SZ")
     series: dict[str, list[int]] = {}
     try:
         repos = visible(username)
@@ -450,10 +469,10 @@ def activity_body(username: str) -> tuple[str, int, str]:
     body.append(f'<rect class="track" x="{PAD}" y="{baseline}" '
                 f'width="{WIDE - PAD * 2}" height="1"/>')
 
-    # Month ticks, derived from the same clock the buckets used.
+    # Month ticks, derived from the same week edges the buckets used.
     for week in range(WEEKS):
-        when = gh.NOW - timedelta(days=(WEEKS - 1 - week) * 7)
-        previous = gh.NOW - timedelta(days=(WEEKS - week) * 7)
+        when = THIS_WEEK - timedelta(days=(WEEKS - 1 - week) * 7)
+        previous = THIS_WEEK - timedelta(days=(WEEKS - week) * 7)
         if when.month != previous.month and week:
             body.append(f'<text class="k" x="{PAD + week * slot:.1f}" '
                         f'y="{baseline + 15}" font-size="9.5">'

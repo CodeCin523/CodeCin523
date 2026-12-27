@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tomllib
 import unicodedata
@@ -35,6 +36,15 @@ PREVIEWS = ROOT / "previews"
 PANEL_WIDTH = 68
 SPARK = "▁▂▃▄▅▆▇█"
 NOW = datetime.now(timezone.utc)
+# Nothing rendered into a committed file may depend on the minute hand.
+# Anything that does produces a fresh diff on every scheduled run, so the
+# workflow commits a visually identical page forever. Day resolution is as
+# fine as anything on these cards actually reads.
+TODAY = NOW.replace(hour=0, minute=0, second=0, microsecond=0)
+
+# The generated-at stamp, in the one format render() writes it in. Used both
+# to refresh it and to ignore it when deciding whether a page really changed.
+STAMP_RE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC")
 
 
 # --------------------------------------------------------------------- api
@@ -129,6 +139,17 @@ def ago(moment: datetime) -> str:
         if seconds >= size:
             return f"{int(seconds // size)}{unit} ago"
     return "just now"
+
+
+def ago_days(moment: datetime) -> str:
+    """Same idea at day resolution, for anything that gets committed.
+
+    `ago` reads in hours and so changes between two runs that have nothing
+    new to report. This one only moves when the date does.
+    """
+    midnight = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+    days = max((TODAY - midnight).days, 0)
+    return {0: "today", 1: "yesterday"}.get(days, f"{days}d ago")
 
 
 def parse_time(value: str) -> datetime:
@@ -464,9 +485,39 @@ def render(template: Path, destination: Path, profile: dict) -> None:
     if leftover:
         print(f"  ! unresolved tokens in {template.name}: {leftover}", file=sys.stderr)
 
+    # Keep the stamp the previous run wrote when nothing else moved. The
+    # stamp is the only token that differs every single time, so writing it
+    # unconditionally would hand the workflow a diff to commit on every run
+    # even when not one number on the page has changed. `--stamp` puts a
+    # fresh time back once the workflow has confirmed there is a real change.
+    if destination.is_file():
+        previous = destination.read_text(encoding="utf-8")
+        if STAMP_RE.sub("", previous) == STAMP_RE.sub("", text):
+            text = previous
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(text, encoding="utf-8")
     print(f"  {template.name:<22} → {destination.relative_to(ROOT)}")
+
+
+def restamp(path: Path) -> int:
+    """Put the current time into an already rendered page and nothing else.
+
+    Separate from `render` so the workflow can decide, after seeing the real
+    diff, whether this run earned a new stamp, without paying for a second
+    pass over the API.
+    """
+    if not path.is_file():
+        print(f"Nothing to stamp: {path}", file=sys.stderr)
+        return 1
+    text, count = STAMP_RE.subn(f"{NOW:%Y-%m-%d %H:%M} UTC",
+                                path.read_text(encoding="utf-8"))
+    if not count:
+        print(f"  ! no stamp found in {path.name}", file=sys.stderr)
+        return 1
+    path.write_text(text, encoding="utf-8")
+    print(f"  stamped {path.name} {NOW:%Y-%m-%d %H:%M} UTC")
+    return 0
 
 
 def main() -> int:
@@ -476,7 +527,15 @@ def main() -> int:
         action="store_true",
         help="render every variants/*.md into previews/ instead of the README",
     )
+    parser.add_argument(
+        "--stamp",
+        action="store_true",
+        help="only refresh the generated-at stamp in README.md",
+    )
     args = parser.parse_args()
+
+    if args.stamp:
+        return restamp(OUTPUT)
 
     profile = tomllib.loads(PROFILE.read_text(encoding="utf-8"))
     check_misplaced_keys(profile)

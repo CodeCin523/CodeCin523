@@ -1,13 +1,16 @@
 <!-- ------------------------------------------------------------------
-     VARIANT: live. One rule, held strictly.
+     VARIANT: live. Two rules, held strictly.
 
        Every number, date and repository name on this page lives in an
-       SVG and is regenerated hourly. Every sentence is hand written
-       and does not move.
+       SVG. Every sentence is hand written and does not move.
 
-     So the markdown never changes, and the hourly commit only ever
-     touches files in cards/. No lineage tree here: this page is about
-     now, not about how it got here.
+       Nothing rendered here may be finer grained than a day, and the
+       timeline no finer than a week. A figure that ticks every hour is a
+       commit every hour, and the page would look identical either way.
+
+     So the only line of markdown that ever changes is the stamp at the
+     bottom, and it only changes on a run that found something new. No
+     lineage tree here: this page is about now, not about how it got here.
      ------------------------------------------------------------------ -->
 
 # {{name}}
@@ -39,7 +42,9 @@ honest without putting unfinished or commercial work on display.
 
 ---
 
-<sub>Nothing on this page is typed by hand except the words. The cards are
-rebuilt every hour by <a href="scripts/build_cards.py">a script</a> and
-<a href=".github/workflows/build-readme.yml">a workflow</a>.
-Last run {{generated_at}}</sub>
+<sub>Nothing on this page is typed by hand except the words. A
+<a href="scripts/build_cards.py">script</a> and a
+<a href=".github/workflows/build-readme.yml">workflow</a> re-read the numbers
+on an hourly schedule, or GitHub's idea of one, and rebuild the cards only
+when something has actually moved.
+Last rebuilt {{generated_at}}</sub>
