@@ -1,0 +1,6 @@
+__pycache__/
+
+# Local render checks only. Regenerate with:
+#   python scripts/build_readme.py --preview
+#   python scripts/preview_png.py previews/live.md [--dark]
+previews/

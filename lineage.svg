@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="994" viewBox="0 0 726 994" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<style>
+  .bg { fill: #ffffff; }
+  .frame { fill: none; stroke: #d0d7de; }
+  .title { fill: #1f2328; font-size: 13px; font-weight: 600; }
+  .sub { fill: #656d76; font-size: 10.5px; }
+  .box { fill: #f6f8fa; stroke: #d0d7de; }
+  .box-dim { fill: #f6f8fa; stroke: #d0d7de; stroke-dasharray: 4 3; }
+  .name { fill: #1f2328; font-size: 12.5px; font-weight: 600; }
+  .name-dim { fill: #656d76; font-size: 12.5px; font-weight: 600; }
+  .note { fill: #656d76; font-size: 9.5px; }
+  .year { fill: #8c959f; font-size: 9.5px; }
+  .edge { fill: none; stroke: #afb8c1; stroke-width: 1.6; }
+  .arrow { fill: #afb8c1; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .frame { stroke: #30363d; }
+    .title { fill: #e6edf3; }
+    .sub, .note { fill: #8b949e; }
+    .box, .box-dim { fill: #161b22; stroke: #30363d; }
+    .name { fill: #e6edf3; }
+    .name-dim { fill: #8b949e; }
+    .year { fill: #6e7681; }
+    .edge { stroke: #484f58; }
+    .arrow { fill: #484f58; }
+  }
+</style>
+<defs><marker id="tip" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="arrow" d="M0.5,0.5 L8.5,4.5 L0.5,8.5 z"/></marker></defs>
+<rect class="bg" width="726" height="994" rx="6"/>
+<rect class="frame" x="0.5" y="0.5" width="725" height="993" rx="6"/>
+<text class="title" x="22" y="22">two lost school projects, and everything they turned into</text>
+<path class="edge" marker-end="url(#tip)" d="M363.0,108.0 C363.0,129.0 363.0,129.0 363.0,150.0"/>
+<path class="edge" marker-end="url(#tip)" d="M363.0,202.0 C363.0,223.0 363.0,223.0 363.0,244.0"/>
+<path class="edge" marker-end="url(#tip)" d="M363.0,296.0 C363.0,317.0 127.0,317.0 127.0,338.0"/>
+<path class="edge" marker-end="url(#tip)" d="M232.0,364.0 L258.0,364.0"/>
+<path class="edge" marker-end="url(#tip)" d="M468.0,364.0 L494.0,364.0"/>
+<path class="edge" marker-end="url(#tip)" d="M599.0,390.0 C599.0,411.0 481.0,411.0 481.0,432.0"/>
+<path class="edge" marker-end="url(#tip)" d="M599.0,390.0 C599.0,458.0 363.0,458.0 363.0,526.0"/>
+<path class="edge" marker-end="url(#tip)" d="M481.0,484.0 C481.0,505.0 363.0,505.0 363.0,526.0"/>
+<path class="edge" marker-end="url(#tip)" d="M245.0,484.0 C245.0,505.0 363.0,505.0 363.0,526.0"/>
+<path class="edge" marker-end="url(#tip)" d="M363.0,578.0 C363.0,599.0 245.0,599.0 245.0,620.0"/>
+<path class="edge" marker-end="url(#tip)" d="M245.0,672.0 C245.0,693.0 245.0,693.0 245.0,714.0"/>
+<path class="edge" marker-end="url(#tip)" d="M363.0,578.0 C363.0,693.0 363.0,693.0 363.0,808.0"/>
+<path class="edge" marker-end="url(#tip)" d="M481.0,672.0 C481.0,740.0 363.0,740.0 363.0,808.0"/>
+<path class="edge" marker-end="url(#tip)" d="M481.0,766.0 C481.0,834.0 363.0,834.0 363.0,902.0"/>
+<path class="edge" marker-end="url(#tip)" d="M363.0,860.0 C363.0,881.0 363.0,881.0 363.0,902.0"/>
+<rect class="box-dim" x="258.0" y="56.0" width="210" height="52" rx="6"/><rect x="258.0" y="57.0" width="3.5" height="50" rx="2" fill="#178600" opacity="0.45"/><text class="name-dim" x="271.0" y="77.0">SkillStealer</text><text class="year" x="455.0" y="77.0" text-anchor="end">2022</text><text class="note" x="271.0" y="94.0">Year one, in Unity. Lost.</text>
+<rect class="box-dim" x="258.0" y="150.0" width="210" height="52" rx="6"/><rect x="258.0" y="151.0" width="3.5" height="50" rx="2" fill="#f34b7d" opacity="0.45"/><text class="name-dim" x="271.0" y="171.0">Rives Éloignées</text><text class="year" x="455.0" y="171.0" text-anchor="end">2023</text><text class="note" x="271.0" y="188.0">Year two. DirectX, then Vulkan.</text>
+<a href="https://github.com/CodeCin523/vk-planet" target="_blank"><rect class="box" x="258.0" y="244.0" width="210" height="52" rx="6"/><rect x="258.0" y="245.0" width="3.5" height="50" rx="2" fill="#f34b7d" opacity="1"/><text class="name" x="271.0" y="265.0">Vk-Planet</text><text class="year" x="455.0" y="265.0" text-anchor="end">2024</text><text class="note" x="271.0" y="282.0">Died on f32 precision.</text></a>
+<rect class="box-dim" x="22.0" y="338.0" width="210" height="52" rx="6"/><rect x="22.0" y="339.0" width="3.5" height="50" rx="2" fill="#f34b7d" opacity="0.45"/><text class="name-dim" x="35.0" y="359.0">TerraEngine</text><text class="year" x="219.0" y="359.0" text-anchor="end">2024</text><text class="note" x="35.0" y="376.0">VoxelMegaCity, ray-traced.</text>
+<rect class="box-dim" x="258.0" y="338.0" width="210" height="52" rx="6"/><rect x="258.0" y="339.0" width="3.5" height="50" rx="2" fill="#555555" opacity="0.45"/><text class="name-dim" x="271.0" y="359.0">COG</text><text class="year" x="455.0" y="359.0" text-anchor="end">2025</text><text class="note" x="271.0" y="376.0">Core of Game. One of ~7.</text>
+<rect class="box-dim" x="494.0" y="338.0" width="210" height="52" rx="6"/><rect x="494.0" y="339.0" width="3.5" height="50" rx="2" fill="#555555" opacity="0.45"/><text class="name-dim" x="507.0" y="359.0">OnyxRoot</text><text class="year" x="691.0" y="359.0" text-anchor="end">2025</text><text class="note" x="507.0" y="376.0">Handler and actor pattern.</text>
+<a href="https://github.com/CodeCin523/lib_load" target="_blank"><rect class="box" x="140.0" y="432.0" width="210" height="52" rx="6"/><rect x="140.0" y="433.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="153.0" y="453.0">lib_load</text><text class="year" x="337.0" y="453.0" text-anchor="end">2025</text><text class="note" x="153.0" y="470.0">How dynamic libs behave.</text></a>
+<a href="https://github.com/CodeCin523/Shemodogan" target="_blank"><rect class="box" x="376.0" y="432.0" width="210" height="52" rx="6"/><rect x="376.0" y="433.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="389.0" y="453.0">Shemodogan</text><text class="year" x="573.0" y="453.0" text-anchor="end">2026</text><text class="note" x="389.0" y="470.0">Vulkan setup, made reusable.</text></a>
+<a href="https://github.com/CodeCin523/HARP" target="_blank"><rect class="box" x="258.0" y="526.0" width="210" height="52" rx="6"/><rect x="258.0" y="527.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="271.0" y="547.0">HARP</text><text class="year" x="455.0" y="547.0" text-anchor="end">2026</text><text class="note" x="271.0" y="564.0">The pattern, as a runtime.</text></a>
+<a href="https://github.com/CodeCin523/Maestro" target="_blank"><rect class="box" x="140.0" y="620.0" width="210" height="52" rx="6"/><rect x="140.0" y="621.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="153.0" y="641.0">Maestro</text><text class="year" x="337.0" y="641.0" text-anchor="end">2026</text><text class="note" x="153.0" y="658.0">Logging, window, Vulkan init.</text></a>
+<a href="https://github.com/CodeCin523/Narthex" target="_blank"><rect class="box" x="376.0" y="620.0" width="210" height="52" rx="6"/><rect x="376.0" y="621.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="389.0" y="641.0">Narthex</text><text class="year" x="573.0" y="641.0" text-anchor="end">2026</text><text class="note" x="389.0" y="658.0">C foundation library.</text></a>
+<a href="https://github.com/CodeCin523/quarter-moon" target="_blank"><rect class="box" x="140.0" y="714.0" width="210" height="52" rx="6"/><rect x="140.0" y="715.0" width="3.5" height="50" rx="2" fill="#555555" opacity="1"/><text class="name" x="153.0" y="735.0">quarter-moon</text><text class="year" x="337.0" y="735.0" text-anchor="end">2026</text><text class="note" x="153.0" y="752.0">The planet engine, round two.</text></a>
+<a href="https://github.com/CodeCin523/codex" target="_blank"><rect class="box" x="376.0" y="714.0" width="210" height="52" rx="6"/><rect x="376.0" y="715.0" width="3.5" height="50" rx="2" fill="#ec915c" opacity="1"/><text class="name" x="389.0" y="735.0">codex</text><text class="year" x="573.0" y="735.0" text-anchor="end">2026</text><text class="note" x="389.0" y="752.0">Content in validated packs.</text></a>
+<a href="https://github.com/CodeCin523/keel" target="_blank"><rect class="box" x="258.0" y="808.0" width="210" height="52" rx="6"/><rect x="258.0" y="809.0" width="3.5" height="50" rx="2" fill="#ec915c" opacity="1"/><text class="name" x="271.0" y="829.0">keel</text><text class="year" x="455.0" y="829.0" text-anchor="end">2026</text><text class="note" x="271.0" y="846.0">Plugin host, stable C ABI.</text></a>
+<rect class="box-dim" x="258.0" y="902.0" width="210" height="52" rx="6"/><rect x="258.0" y="903.0" width="3.5" height="50" rx="2" fill="#ec915c" opacity="0.45"/><text class="name-dim" x="271.0" y="923.0">kcraft</text><text class="year" x="455.0" y="923.0" text-anchor="end">2026</text><text class="note" x="271.0" y="940.0">Proves keel hot-reloads.</text>
+<text class="sub" x="22" y="985">solid = public, dashed = unpublished or lost</text>
+</svg>

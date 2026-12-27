@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="76" viewBox="0 0 860 76" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<style>
+  .bg { fill: #ffffff; }
+  .frame { fill: none; stroke: #d0d7de; }
+  .h { fill: #1f2328; font-size: 13.5px; font-weight: 600; }
+  .k { fill: #656d76; font-size: 11.5px; }
+  .v { fill: #1f2328; font-size: 11.5px; font-weight: 600; }
+  .track { fill: #eaeef2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .frame { stroke: #30363d; }
+    .h { fill: #e6edf3; }
+    .k { fill: #8b949e; }
+    .v { fill: #e6edf3; }
+    .track { fill: #21262d; }
+  }
+</style>
+<rect class="bg" width="860" height="76" rx="6"/>
+<rect class="frame" x="0.5" y="0.5" width="859" height="75" rx="6"/>
+<text class="h" x="18" y="30">Commits, recent public pushes</text>
+<text class="k" x="18" y="58">no commit data available</text>
+</svg>

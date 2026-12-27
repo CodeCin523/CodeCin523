@@ -1,0 +1,64 @@
+name: build readme
+
+on:
+  schedule:
+    # :17 past every hour. Off-the-hour slots are less congested, so
+    # GitHub delays the run less often.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data/profile.toml
+      - variants/live.md
+      - scripts/build_readme.py
+      - scripts/build_cards.py
+      - .github/workflows/build-readme.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-readme
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Render README
+        env:
+          # GITHUB_TOKEN is injected by Actions. Nothing to set up: it
+          # lifts REST to 1000 requests an hour and makes GraphQL work,
+          # which covers every card except private commit counts.
+          #
+          # For those, first turn on Settings > Profile > "Include private
+          # contributions on my profile". That publishes the aggregate
+          # count anonymously, which is all the activity card wants, and
+          # needs no secret at all.
+          #
+          # READ_USER_TOKEN is the last resort. A classic PAT with `repo`
+          # scope grants full read and write over every private repo you
+          # own, so only add it if the setting above is not enough. Store
+          # it as an encrypted Actions secret, never in a file.
+          GITHUB_TOKEN: ${{ secrets.READ_USER_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/build_cards.py
+          python scripts/build_readme.py
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- README.md cards/; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: rebuild cards" -- README.md cards/
+          git push

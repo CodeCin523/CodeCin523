@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="179" viewBox="0 0 420 179" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<style>
+  .bg { fill: #ffffff; }
+  .frame { fill: none; stroke: #d0d7de; }
+  .h { fill: #1f2328; font-size: 13.5px; font-weight: 600; }
+  .k { fill: #656d76; font-size: 11.5px; }
+  .v { fill: #1f2328; font-size: 11.5px; font-weight: 600; }
+  .track { fill: #eaeef2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .frame { stroke: #30363d; }
+    .h { fill: #e6edf3; }
+    .k { fill: #8b949e; }
+    .v { fill: #e6edf3; }
+    .track { fill: #21262d; }
+  }
+</style>
+<rect class="bg" width="420" height="179" rx="6"/>
+<rect class="frame" x="0.5" y="0.5" width="419" height="178" rx="6"/>
+<text class="h" x="18" y="30">Languages by bytes written</text>
+<rect class="track" x="18" y="44" width="384" height="9" rx="4.5"/>
+<clipPath id="bar"><rect x="18" y="44" width="384" height="9" rx="4.5"/></clipPath>
+<g clip-path="url(#bar)">
+<rect x="18.00" y="44" width="183.43" height="9" fill="#555555"/>
+<rect x="201.43" y="44" width="176.34" height="9" fill="#f34b7d"/>
+<rect x="377.77" y="44" width="11.54" height="9" fill="#ec915c"/>
+<rect x="389.31" y="44" width="4.75" height="9" fill="#f1e05a"/>
+<rect x="394.06" y="44" width="2.91" height="9" fill="#6e7681"/>
+<rect x="396.97" y="44" width="2.33" height="9" fill="#DA3434"/>
+</g>
+<circle cx="22.0" cy="71.0" r="4" fill="#555555"/>
+<text class="k" x="33.0" y="75">C</text>
+<text class="v" x="198.0" y="75" text-anchor="end">47.8%</text>
+<circle cx="214.0" cy="71.0" r="4" fill="#f34b7d"/>
+<text class="k" x="225.0" y="75">C++</text>
+<text class="v" x="390.0" y="75" text-anchor="end">45.9%</text>
+<circle cx="22.0" cy="94.0" r="4" fill="#ec915c"/>
+<text class="k" x="33.0" y="98">Zig</text>
+<text class="v" x="198.0" y="98" text-anchor="end">3.0%</text>
+<circle cx="214.0" cy="94.0" r="4" fill="#f1e05a"/>
+<text class="k" x="225.0" y="98">JavaScript</text>
+<text class="v" x="390.0" y="98" text-anchor="end">1.2%</text>
+<circle cx="22.0" cy="117.0" r="4" fill="#6e7681"/>
+<text class="k" x="33.0" y="121">Objective-C++</text>
+<text class="v" x="198.0" y="121" text-anchor="end">0.8%</text>
+<circle cx="214.0" cy="117.0" r="4" fill="#DA3434"/>
+<text class="k" x="225.0" y="121">CMake</text>
+<text class="v" x="390.0" y="121" text-anchor="end">0.6%</text>
+</svg>

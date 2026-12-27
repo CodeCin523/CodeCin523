@@ -1,0 +1,289 @@
+# Everything hand-written about you lives in this file.
+# The build script merges it with live data from the GitHub API.
+# Edit freely. Pushing a change here rebuilds the README.
+
+# Which layout README.md is built from. Swap the filename to change the
+# whole page; run `python scripts/build_readme.py --preview` to render
+# every variant into previews/ and compare them side by side.
+template = "variants/live.md"
+
+username = "CodeCin523"
+name     = "CodeCin523"
+tagline  = "one layer down, then back up with what it bought"
+
+blurb = """
+I build the layer underneath games: plugin runtimes that swap code while the
+world keeps running, Vulkan scaffolding, allocators, a stable C ABI. Mostly
+Zig and C. Most of it exists because I wanted to know what the layer below
+would give me, and then tried to carry that back up.
+"""
+
+# Longer form, used by the story variant. This is the arc the lineage
+# graph draws, written out.
+story = """
+In 2023 I wanted to know how Unity worked, so I tried to write a renderer.
+I got a window, then cubes, then textures, then threw it all away because I
+did not like the movement code. The second attempt grew into a small world
+with terrain, water and trees. The third became a planet.
+
+The planet is where it stopped. It ran at a few thousand frames per second,
+which turned out to be the problem: each frame's delta time was so small
+that, that far from the origin, a 32 bit float could not represent the step.
+Movement rounded back to zero and the player simply froze. Two weeks later I
+stopped working on terrain and started on a resource manager instead.
+
+Everything since has been that same move, one layer at a time. The resource
+manager became a plugin runtime, the runtime needed a stable ABI, the ABI
+needed a foundation library under it. I am near the bottom now, writing a
+plugin host in Zig, and climbing back up with a game.
+
+The book I am working through, a chapter a month, is an operating systems
+textbook. I picked it up because I thought that without an OS in the way
+things might run faster, and I wanted to write my own. Then I realised that
+switching to Linux was simpler. I still intend to do something with it. I do
+not know what yet.
+"""
+
+# Set to false to hide the hiring line.
+open_to_work = true
+work_blurb   = "Open to systems, engine and developer tooling work, remote or hybrid."
+
+# Repos to feature under "Selected work", in order. Leave the list empty to
+# auto-pick your most-starred public repos. Keep this above the first
+# [table] header, or TOML will read it as part of that table.
+highlight = ["keel", "HARP", "Shemodogan", "codex", "Narthex", "stream-outline", "lib_load"]
+
+# Kept out of the generated cards. Not secret, just not something to lead
+# with on a public profile.
+exclude = ["internship-finder"]
+
+# ---------------------------------------------------------------------
+# The human half of the dashboard. Change a line whenever you feel like
+# it; the next hourly build picks it up. Delete a key to hide its row.
+# ---------------------------------------------------------------------
+[now]
+shipping = "LCL, a game I plan to publish this summer"
+building = "keel, the plugin host, and kcraft to prove it"
+# Rows with no value are omitted from the panel. Never fill these in with
+# a plausible guess, only with something actually true.
+reading  = "Operating Systems: Three Easy Pieces, once a month"
+learning = ""
+
+[contact]
+email    = "REDACTED"
+website  = ""
+linkedin = ""
+mastodon = ""
+
+[stack]
+daily     = ["Zig", "C", "Vulkan"]
+know_well = ["C++", "CMake", "TypeScript", "Linux"]
+poking_at = ["Godot", "hot-reloading things that resent it"]
+
+# NOT RENDERED by any current variant. Kept because the quotes are real
+# and worth having somewhere. As a list they read like a checklist of
+# self-deprecation, which is why the story variant uses prose instead.
+# The {{fun_lines}} token still works if a future layout wants them.
+[fun]
+lines = [
+  "`COG` lists its build requirements as `c++23`, `cmake`, `Vulkan`, `SDL2`, `hate for self`. I have been consistent about this. January 2024, on rewriting everything in Vulkan: \"because I hate progess, and myself\". September 2024, on GPU terrain: \"a lot of complicated stuff because I hate myself soo much\".",
+  "In the planet engine's octree code, the array of chunk sizes is named `whyAreYouDoingThis`.",
+  "October 2024, on the planet's terrain: \"we just do not speak about those holes, ok?\" Then, a few minutes later: \"I have absolutly no idea what they are\". They were a synchronisation bug. I had assumed a Vulkan event knew which buffer it was waiting on. It does not. You have to tell it.",
+  "On rendering the planet at its intended size for the first time: \"my 10km render distance isn't enought to even see a curve\".",
+  "That planet engine was not killed by one big bug. It ran at a few thousand frames per second, so each frame's delta time was tiny, and that far from the origin a 32 bit float could no longer represent a step that small. Every movement rounded straight back to where it started and the player simply stopped. Two weeks later I gave up on terrain and started building a resource manager instead. Everything above is what that turned into.",
+  "The totally professional tool I used to work out vertex coordinates was Microsoft Paint. \"ps. this is my 3th attempt at this\".",
+  "`varType` introduces itself, in its own README, as \"vartype (or shitty database)\".",
+]
+
+# ---------------------------------------------------------------------
+# Project lineage, drawn as previews/lineage.svg.
+#
+# The spine down to Maestro is quoted from your own 2024 archive README
+# (Workspace/Project/vkGuide/README.md), so those edges are documented,
+# not guessed. Edges marked ASSUMED below are my reconstruction of the
+# Zig era, which postdates that README. Correct them.
+#
+# status: public  = visible on GitHub, node links out
+#         private = repo exists but is not public, node is dimmed
+#         lost    = gone, node is dimmed and has no link
+# ---------------------------------------------------------------------
+[lineage]
+edges = [
+  ["skillstealer",       "walking-sim"],
+  ["walking-sim",        "vk-planet-2024"],
+  ["vk-planet-2024",     "terraengine"],
+  ["terraengine",        "cog"],
+  ["cog",                "onyxroot"],
+  ["onyxroot",           "shemodogan"],
+  ["onyxroot",           "harp"],
+  ["shemodogan",         "harp"],
+  ["lib_load",           "harp"],
+  ["harp",               "maestro"],
+  ["maestro",            "quarter-moon"],
+  ["harp",               "keel"],        # ASSUMED: Zig rewrite of the runtime
+  ["narthex",            "keel"],        # ASSUMED
+  ["codex",              "kcraft"],      # ASSUMED
+  ["keel",               "kcraft"],      # ASSUMED
+]
+
+# Both school integrative projects are gone. The first one's name is from
+# memory and may be wrong. The second one has no code left either, but its
+# build-up survives as screenshots collected off Discord, in
+# Workspace/CodeCin/VideoScripts/0001-customRenderer/images/
+[[lineage.node]]
+id = "skillstealer"
+label = "SkillStealer"
+note = "Year one, in Unity. Lost."
+year = "2022"
+lang = "C#"
+status = "lost"
+row = 0
+
+# Name taken from the window title, which changes from "hello, Vulkan!!"
+# to "Rives Eloignees" in the May 2024 Discord screenshots. Correct it if
+# that was a working title you later dropped.
+[[lineage.node]]
+id = "walking-sim"
+label = "Rives Éloignées"
+note = "Year two. DirectX, then Vulkan."
+year = "2023"
+lang = "C++"
+status = "lost"
+row = 1
+
+[[lineage.node]]
+id = "vk-planet-2024"
+label = "Vk-Planet"
+note = "Died on f32 precision."
+year = "2024"
+lang = "C++"
+status = "public"
+repo = "vk-planet"
+row = 2
+
+[[lineage.node]]
+id = "terraengine"
+label = "TerraEngine"
+note = "VoxelMegaCity, ray-traced."
+year = "2024"
+lang = "C++"
+status = "private"
+row = 3
+
+[[lineage.node]]
+id = "cog"
+label = "COG"
+note = "Core of Game. One of ~7."
+year = "2025"
+lang = "C"
+status = "private"
+row = 3
+
+[[lineage.node]]
+id = "onyxroot"
+label = "OnyxRoot"
+note = "Handler and actor pattern."
+year = "2025"
+lang = "C"
+status = "private"
+row = 3
+
+[[lineage.node]]
+id = "lib_load"
+label = "lib_load"
+note = "How dynamic libs behave."
+year = "2025"
+lang = "C"
+status = "public"
+repo = "lib_load"
+row = 4
+
+[[lineage.node]]
+id = "shemodogan"
+label = "Shemodogan"
+note = "Vulkan setup, made reusable."
+year = "2026"
+lang = "C"
+status = "public"
+repo = "Shemodogan"
+row = 4
+
+[[lineage.node]]
+id = "harp"
+label = "HARP"
+note = "The pattern, as a runtime."
+year = "2026"
+lang = "C"
+status = "public"
+repo = "HARP"
+row = 5
+
+[[lineage.node]]
+id = "maestro"
+label = "Maestro"
+note = "Logging, window, Vulkan init."
+year = "2026"
+lang = "C"
+status = "public"
+repo = "Maestro"
+row = 6
+
+[[lineage.node]]
+id = "narthex"
+label = "Narthex"
+note = "C foundation library."
+year = "2026"
+lang = "C"
+status = "public"
+repo = "Narthex"
+row = 6
+
+[[lineage.node]]
+id = "quarter-moon"
+label = "quarter-moon"
+note = "The planet engine, round two."
+year = "2026"
+lang = "C"
+status = "public"
+repo = "quarter-moon"
+row = 7
+
+[[lineage.node]]
+id = "codex"
+label = "codex"
+note = "Content in validated packs."
+year = "2026"
+lang = "Zig"
+status = "public"
+repo = "codex"
+row = 7
+
+[[lineage.node]]
+id = "keel"
+label = "keel"
+note = "Plugin host, stable C ABI."
+year = "2026"
+lang = "Zig"
+status = "public"
+repo = "keel"
+row = 8
+
+[[lineage.node]]
+id = "kcraft"
+label = "kcraft"
+note = "Proves keel hot-reloads."
+year = "2026"
+lang = "Zig"
+status = "private"
+row = 9
+
+# Fills in repos whose GitHub description is empty, so you do not have to
+# go and set it on each one. Keys are repo names, case-insensitive.
+# Only write things here you would say out loud. This is the text
+# recruiters and strangers actually read.
+[describe]
+keel     = "A plugin host with a stable C ABI. The app owns the loop; behaviour lives in modules that can be swapped while it runs."
+Narthex  = "A C foundation library: logging, paths, time and threading primitives for applications, engines and simulations."
+Maestro  = "Vulkan and windowing conductor: swapchain, surface and frame orchestration behind a plain C API."
+QuillCC  = "A note taking and project management web app for projects, tasks, and notes attached to both."
+lib_load = "Where the rabbit hole started: a scratchpad for learning how dynamic libraries actually behave. Everything above is downstream of this."
