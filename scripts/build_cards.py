@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 import sys
+import zlib
 from collections import Counter
 from datetime import timedelta
 from html import escape
@@ -117,6 +118,19 @@ def series_colors(username: str) -> dict[str, str]:
         gh.warn("colour assignment", error)
         return {}
     return {repo["name"]: hue_for(i) for i, repo in enumerate(oldest_first)}
+
+
+def colour_for(label: str, owned: dict[str, str]) -> str:
+    """Colour for any series, including repositories I do not own.
+
+    Creation order is unknowable for someone else's repository, so those
+    hash their full name into the space past mine. Stable forever, and
+    still golden-angle spaced.
+    """
+    if label in owned:
+        return owned[label]
+    offset = zlib.crc32(label.encode()) % 97
+    return hue_for(len(owned) + offset)
 
 
 def visible(username: str) -> list[dict]:
@@ -235,42 +249,78 @@ def commit_dates(full_name: str, username: str, since: str) -> list:
     return dates
 
 
-def private_total(username: str) -> int | None:
-    """Aggregate private commit count, or None if it is not readable.
+WEEKS = 52
 
-    Needs two things: the account setting that publishes private
-    contribution counts anonymously, and any authenticated token. The
-    Actions GITHUB_TOKEN is not enough, because a repository-scoped
-    installation token cannot read user contribution data.
+
+def hidden_names(username: str) -> set[str]:
+    profile = gh.tomllib.loads(gh.PROFILE.read_text(encoding="utf-8"))
+    return {n.lower() for n in profile.get("exclude", [])} | {username.lower()}
+
+
+def bucket(series: dict, label: str, when, count: int) -> None:
+    """Add `count` commits to the week `when` falls in, oldest week first."""
+    index = (gh.NOW - when).days // 7
+    if 0 <= index < WEEKS:
+        series.setdefault(label, [0] * WEEKS)[WEEKS - 1 - index] += count
+
+
+def weekly_from_graphql(username: str) -> tuple[dict, int, list[str]]:
+    """Every repository committed to, owned or not, from one request.
+
+    This is the complete picture: repositories belonging to other people
+    are included, which the REST path cannot see, and daily buckets come
+    back ready to fold into weeks. Private repositories are summed into
+    one anonymous band whether the token can name them or not.
     """
     query = """
     query($login: String!) {
       user(login: $login) {
-        contributionsCollection { restrictedContributionsCount }
+        contributionsCollection {
+          restrictedContributionsCount
+          commitContributionsByRepository(maxRepositories: 100) {
+            repository { nameWithOwner isPrivate }
+            contributions(first: 100) {
+              totalCount
+              nodes { occurredAt commitCount }
+            }
+          }
+        }
       }
     }
     """
-    try:
-        data = gh.graphql(query, login=username)
-        return data["user"]["contributionsCollection"]["restrictedContributionsCount"]
-    except Exception as error:  # noqa: BLE001
-        gh.warn("private contribution count", error)
-        return None
+    collection = gh.graphql(query, login=username)["user"]["contributionsCollection"]
+    hidden, notes = hidden_names(username), []
+    series: dict[str, list[int]] = {}
+    private = collection.get("restrictedContributionsCount", 0)
+
+    for entry in collection["commitContributionsByRepository"]:
+        owner, _, name = entry["repository"]["nameWithOwner"].partition("/")
+        days = entry["contributions"]
+        if entry["repository"]["isPrivate"]:
+            # Counted, never named, regardless of what the token can see.
+            private += sum(d["commitCount"] for d in days["nodes"])
+            continue
+        if name.lower() in hidden:
+            continue
+        if days["totalCount"] > len(days["nodes"]):
+            notes.append(f"{name} truncated at {len(days['nodes'])} days")
+        # Someone else's repository keeps its owner prefix so it cannot be
+        # mistaken for one of mine.
+        label = name if owner.lower() == username.lower() else f"{owner}/{name}"
+        for day in days["nodes"]:
+            bucket(series, label, gh.parse_time(day["occurredAt"]), day["commitCount"])
+    return series, private, notes
 
 
-WEEKS = 52
-
-
-def weekly_commits(username: str) -> tuple[dict, dict, int | None]:
-    """({repo: [52 weekly counts]}, {repo: language}, private total)."""
+def weekly_from_rest(username: str) -> dict:
+    """Fallback: public repositories I own. No external work, no private."""
     since = (gh.NOW - timedelta(days=WEEKS * 7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     series: dict[str, list[int]] = {}
-    language: dict[str, str] = {}
     try:
         repos = visible(username)
     except Exception as error:  # noqa: BLE001
         gh.warn("repository list", error)
-        repos = []
+        return series
 
     for repo in repos:
         # pushed_at older than the window means no commits inside it, so
@@ -278,20 +328,24 @@ def weekly_commits(username: str) -> tuple[dict, dict, int | None]:
         if repo["pushed_at"] < since:
             continue
         try:
-            dates = commit_dates(repo["full_name"], username, since)
+            for when in commit_dates(repo["full_name"], username, since):
+                bucket(series, repo["name"], when, 1)
         except Exception as error:  # noqa: BLE001
             gh.warn(f"commits for {repo['name']}", error)
-            continue
-        if not dates:
-            continue
-        buckets = [0] * WEEKS
-        for when in dates:
-            index = (gh.NOW - when).days // 7
-            if 0 <= index < WEEKS:
-                buckets[WEEKS - 1 - index] += 1   # oldest first
-        series[repo["name"]] = buckets
-        language[repo["name"]] = repo["language"] or ""
-    return series, language, private_total(username)
+    return series
+
+
+def weekly_commits(username: str) -> tuple[dict, int | None, list[str]]:
+    """({label: [52 weekly counts]}, private total or None, warnings)."""
+    try:
+        series, private, notes = weekly_from_graphql(username)
+        if series or private:
+            return series, private, notes
+        gh.warn("contribution API", RuntimeError("returned nothing"))
+    except Exception as error:  # noqa: BLE001
+        gh.warn("contribution API (needs a token)", error)
+    return (weekly_from_rest(username), None,
+            ["external and private work not counted"])
 
 
 # Private work is drawn as a hatched band rather than a solid one. Its
@@ -322,7 +376,7 @@ def spread(total: int, columns: int) -> list[int]:
 
 
 def activity_body(username: str) -> tuple[str, int, str]:
-    series, language, private = weekly_commits(username)
+    series, private, notes = weekly_commits(username)
     if not series:
         return (f'<text class="k" x="{PAD}" y="{PAD + 40}">'
                 f'no commit data available</text>', PAD * 2 + 40, "last 12 months")
@@ -343,7 +397,8 @@ def activity_body(username: str) -> tuple[str, int, str]:
         series["other"] = [sum(series[n][w] for n in tail) for w in range(WEEKS)]
         totals["other"] = sum(totals[n] for n in tail)
     order = named + (["other"] if tail else [])
-    colour = series_colors(username)
+    owned = series_colors(username)
+    colour = {name: colour_for(name, owned) for name in series}
     colour["other"] = FALLBACK
 
     # The private total is known, its distribution is not, so it is spread
@@ -405,14 +460,16 @@ def activity_body(username: str) -> tuple[str, int, str]:
 
     rows = (len(entries) + 3) // 4
     height = legend_y + rows * ROW + 6
-    if private is None:
-        body.append(f'<text class="k" x="{PAD}" y="{height + 4}" opacity="0.75">'
-                    f'public repositories only, private work not counted</text>')
-        height += ROW
-    else:
-        body.append(f'<text class="k" x="{PAD}" y="{height + 4}" opacity="0.75">'
-                    f'private work is spread evenly: the total is published, '
-                    f'the timing is not</text>')
+
+    # Say plainly what the chart does and does not know. A silently
+    # incomplete chart is worse than one that admits its gaps.
+    footnotes = list(notes)
+    if private:
+        footnotes.insert(0, "private work is spread evenly: the total is "
+                            "published, the timing is not")
+    for line in footnotes:
+        body.append(f'<text class="k" x="{PAD}" y="{height + 4}" '
+                    f'opacity="0.75">{esc(line)}</text>')
         height += ROW
     return "\n".join(body), height + PAD - 6, "last 12 months"
 
