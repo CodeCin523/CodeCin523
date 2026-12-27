@@ -39,7 +39,12 @@ import build_readme as gh  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 CARDS = ROOT / "cards"
 
-W = 420          # the paired cards
+# 400 each, so two side by side plus the space between them come to ~804
+# and fit the readme column. At 420 they totalled ~865 and GitHub wrapped
+# the second onto its own line. Kept as two images on purpose: stacking on
+# a phone is correct, and one merged wide image would scale to ~45% there
+# and take the text with it.
+W = 400          # the paired cards
 WIDE = 860       # full width, two paired cards plus the gap between them
 PAD = 18
 ROW = 23
@@ -104,7 +109,8 @@ def shell(title: str, body: str, height: int, width: int = W) -> str:
         f'<rect class="bg" width="{width}" height="{height}" rx="6"/>',
         f'<rect class="frame" x="0.5" y="0.5" width="{width - 1}" '
         f'height="{height - 1}" rx="6"/>',
-        f'<text class="h" x="{PAD}" y="{PAD + 12}">{esc(title)}</text>',
+        (f'<text class="h" x="{PAD}" y="{PAD + 12}">{esc(title)}</text>'
+         if title else ""),
         body,
         "</svg>",
     ])
@@ -142,37 +148,6 @@ def visible(username: str) -> list[dict]:
             if not r["fork"] and r["name"].lower() not in hidden]
 
 
-def overview_body(username: str) -> tuple[str, int]:
-    rows: list[tuple[str, str]] = []
-    try:
-        user = gh.fetch_user(username)
-        created = gh.parse_time(user["created_at"])
-        rows.append(("public repositories", str(user.get("public_repos", "?"))))
-        rows.append(("on GitHub since", f"{created:%b %Y}, {gh.since(created)}"))
-    except Exception as error:  # noqa: BLE001
-        gh.warn("overview user", error)
-    try:
-        repos = visible(username)
-        rows.append(("stars received",
-                     str(sum(r["stargazers_count"] for r in repos))))
-        rows.append(("languages shipped in",
-                     str(len({r["language"] for r in repos if r["language"]}))))
-        newest = max(repos, key=lambda r: r["pushed_at"])
-        rows.append(("last public push",
-                     f"{newest['name']}, {gh.ago(gh.parse_time(newest['pushed_at']))}"))
-    except Exception as error:  # noqa: BLE001
-        gh.warn("overview repos", error)
-
-    rows = rows or [("data unavailable", "API call failed")]
-    body, y = [], PAD + 40
-    for key, value in rows:
-        body.append(f'<text class="k" x="{PAD}" y="{y}">{esc(key)}</text>')
-        body.append(f'<text class="v" x="{W - PAD}" y="{y}" text-anchor="end">'
-                    f'{esc(value)}</text>')
-        y += ROW
-    return "\n".join(body), PAD * 2 + 28 + len(rows) * ROW
-
-
 def language_bytes(username: str) -> Counter:
     """Bytes per language, summed across repositories.
 
@@ -190,14 +165,50 @@ def language_bytes(username: str) -> Counter:
     return totals
 
 
+def overview_body(username: str) -> tuple[str, int]:
+    rows: list[tuple[str, str]] = []
+    try:
+        user = gh.fetch_user(username)
+        created = gh.parse_time(user["created_at"])
+        rows.append(("public repositories", str(user.get("public_repos", "?"))))
+        rows.append(("on GitHub since", f"{created:%b %Y}, {gh.since(created)}"))
+    except Exception as error:  # noqa: BLE001
+        gh.warn("overview user", error)
+    try:
+        repos = visible(username)
+        rows.append(("stars received",
+                     str(sum(r["stargazers_count"] for r in repos))))
+        newest = max(repos, key=lambda r: r["pushed_at"])
+        rows.append(("last public push",
+                     f"{newest['name']}, {gh.ago(gh.parse_time(newest['pushed_at']))}"))
+    except Exception as error:  # noqa: BLE001
+        gh.warn("overview repos", error)
+
+    totals = language_bytes(username)
+    if totals:
+        rows.append(("languages used", str(len(totals))))
+
+    rows = rows or [("data unavailable", "API call failed")]
+    body, y = [], PAD + 40
+    for key, value in rows:
+        body.append(f'<text class="k" x="{PAD}" y="{y}">{esc(key)}</text>')
+        body.append(f'<text class="v" x="{W - PAD}" y="{y}" text-anchor="end">'
+                    f'{esc(value)}</text>')
+        y += ROW
+    return "\n".join(body), PAD * 2 + 28 + len(rows) * ROW
+
+
 def languages_body(username: str) -> tuple[str, int]:
     totals = language_bytes(username)
     if not totals:
         return (f'<text class="k" x="{PAD}" y="{PAD + 40}">data unavailable</text>',
                 PAD * 2 + 40)
 
+    # Top six get a slice and a label; the rest become one honest remainder
+    # so the bar adds up to the whole instead of trailing off into track.
     top = totals.most_common(6)
     grand = sum(totals.values())
+    rest = grand - sum(n for _, n in top)
     bar_y, bar_w, bar_h = PAD + 26, W - PAD * 2, 9
 
     body = [f'<rect class="track" x="{PAD}" y="{bar_y}" width="{bar_w}" '
@@ -211,19 +222,24 @@ def languages_body(username: str) -> tuple[str, int]:
         body.append(f'<rect x="{x:.2f}" y="{bar_y}" width="{seg:.2f}" '
                     f'height="{bar_h}" fill="{LANG_COLOR.get(name, FALLBACK)}"/>')
         x += seg
+    if rest:
+        body.append(f'<rect x="{x:.2f}" y="{bar_y}" width="{bar_w - (x - PAD):.2f}" '
+                    f'height="{bar_h}" fill="{FALLBACK}"/>')
     body.append("</g>")
 
+    legend = top + ([(f"{len(totals) - 6} more", rest)] if rest else [])
     y = bar_y + bar_h + 22
-    for index, (name, n) in enumerate(top):
+    for index, (name, n) in enumerate(legend):
         col = PAD if index % 2 == 0 else PAD + bar_w / 2
         if index % 2 == 0 and index:
             y += ROW
+        fill = FALLBACK if name.endswith("more") else LANG_COLOR.get(name, FALLBACK)
         body.append(f'<circle cx="{col + 4:.1f}" cy="{y - 4:.1f}" r="4" '
-                    f'fill="{LANG_COLOR.get(name, FALLBACK)}"/>')
+                    f'fill="{fill}"/>')
         body.append(f'<text class="k" x="{col + 15:.1f}" y="{y}">{esc(name)}</text>')
         body.append(f'<text class="v" x="{col + bar_w / 2 - 12:.1f}" y="{y}" '
                     f'text-anchor="end">{100 * n / grand:.1f}%</text>')
-    return "\n".join(body), bar_y + bar_h + 22 + ((len(top) + 1) // 2) * ROW
+    return "\n".join(body), bar_y + bar_h + 22 + ((len(legend) + 1) // 2) * ROW
 
 
 def commit_dates(full_name: str, username: str, since: str) -> list:
@@ -482,8 +498,8 @@ def main() -> int:
     username = profile["username"]
     CARDS.mkdir(exist_ok=True)
 
-    # The paired cards sit side by side, so they are rendered to a shared
-    # height rather than left to jag against each other.
+    # Side by side, so they share a height rather than jagging against
+    # each other when one has more rows than the other.
     ov_body, ov_h = overview_body(username)
     lg_body, lg_h = languages_body(username)
     pair_h = max(ov_h, lg_h)

@@ -16,9 +16,13 @@
 
 {{blurb}}
 
+It often starts with me asking what I would get if I went one level lower. I
+build the answer, then try to carry it back up. Sometimes that pays for
+itself, sometimes the trip costs more than it returns and I take the loss.
+Wanting to know how Unity worked is why I now maintain a plugin ABI in Zig.
+
 <p align="center">
   <img src="cards/overview.svg" alt="Overview">
-  &nbsp;&nbsp;&nbsp;
   <img src="cards/languages.svg" alt="Languages by bytes written">
 </p>
 
@@ -32,18 +36,6 @@ honest without putting unfinished or commercial work on display.
 <p align="center">
   <img src="cards/activity.svg" alt="Commits over the last year" width="860">
 </p>
-
-## The shape of it
-
-I start from a tutorial and leave it early. Each step down started as the same
-question: what do I get if I go one level lower? I build the answer, then try
-to bring it back up with me. Sometimes that pays for itself, sometimes the trip
-costs more than it returns and I take the loss. Wanting to know how Unity
-worked is the reason I now maintain a plugin ABI in Zig.
-
-## Elsewhere
-
-{{links}}
 
 ---
 

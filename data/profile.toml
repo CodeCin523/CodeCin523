@@ -11,11 +11,12 @@ username = "CodeCin523"
 name     = "CodeCin523"
 tagline  = "one layer down, then back up with what it bought"
 
+# Says only what I build. The reason I build it that way belongs further
+# down the page, in one place, not restated here.
 blurb = """
 I build the layer underneath games: plugin runtimes that swap code while the
 world keeps running, Vulkan scaffolding, allocators, a stable C ABI. Mostly
-Zig and C. Most of it exists because I wanted to know what the layer below
-would give me, and then tried to carry that back up.
+Zig and C.
 """
 
 # Longer form, used by the story variant. This is the arc the lineage

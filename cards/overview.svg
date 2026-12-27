@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420" height="179" viewBox="0 0 420 179" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="179" viewBox="0 0 400 179" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
 <style>
   .bg { fill: #ffffff; }
   .frame { fill: none; stroke: #d0d7de; }
@@ -19,17 +19,17 @@
     .hfg { fill: #6e7681; }
   }
 </style>
-<rect class="bg" width="420" height="179" rx="6"/>
-<rect class="frame" x="0.5" y="0.5" width="419" height="178" rx="6"/>
+<rect class="bg" width="400" height="179" rx="6"/>
+<rect class="frame" x="0.5" y="0.5" width="399" height="178" rx="6"/>
 <text class="h" x="18" y="30">Overview</text>
 <text class="k" x="18" y="58">public repositories</text>
-<text class="v" x="402" y="58" text-anchor="end">17</text>
+<text class="v" x="382" y="58" text-anchor="end">17</text>
 <text class="k" x="18" y="81">on GitHub since</text>
-<text class="v" x="402" y="81" text-anchor="end">Dec 2023, 2y 11m</text>
+<text class="v" x="382" y="81" text-anchor="end">Dec 2023, 2y 11m</text>
 <text class="k" x="18" y="104">stars received</text>
-<text class="v" x="402" y="104" text-anchor="end">6</text>
-<text class="k" x="18" y="127">languages shipped in</text>
-<text class="v" x="402" y="127" text-anchor="end">5</text>
-<text class="k" x="18" y="150">last public push</text>
-<text class="v" x="402" y="150" text-anchor="end">keel, 3h ago</text>
+<text class="v" x="382" y="104" text-anchor="end">6</text>
+<text class="k" x="18" y="127">last public push</text>
+<text class="v" x="382" y="127" text-anchor="end">vk-planet, 8h ago</text>
+<text class="k" x="18" y="150">languages used</text>
+<text class="v" x="382" y="150" text-anchor="end">12</text>
 </svg>
