@@ -29,7 +29,9 @@ honest without putting unfinished or commercial work on display.
 
 ---
 
-<sub>Nothing on this page is typed by hand except the words. The cards are
-rebuilt every hour by <a href="scripts/build_cards.py">a script</a> and
-<a href=".github/workflows/build-readme.yml">a workflow</a>.
-Last run 2026-12-27 18:05 UTC</sub>
+<sub>Nothing on this page is typed by hand except the words. A
+<a href="scripts/build_cards.py">script</a> and a
+<a href=".github/workflows/build-readme.yml">workflow</a> re-read the numbers
+on an hourly schedule, or GitHub's idea of one, and rebuild the cards only
+when something has actually moved.
+Last rebuilt 2027-01-02 07:46 UTC</sub>
